@@ -20,22 +20,30 @@ class StoreTransferRequest extends FormRequest
                 'exists:stores,id',
                 'different:destination_store_id',
             ],
+
             'destination_store_id' => [
                 'required',
                 'integer',
                 'exists:stores,id',
+                'different:source_store_id',
             ],
+
             'article_id' => [
                 'required',
                 'integer',
                 'exists:articles,id',
             ],
+
             'quantity' => [
                 'required',
                 'integer',
                 'min:1',
             ],
-            'reason' => ['nullable', 'string'],
+
+            'reason' => [
+                'nullable',
+                'string',
+            ],
         ];
     }
 }
