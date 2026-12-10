@@ -2,47 +2,57 @@
 
 namespace App\Http\Controllers;
 
-use Illuminate\Http\Request;
+use App\Http\Requests\StoreStoreRequest;
+use App\Http\Requests\UpdateStoreRequest;
+use App\Http\Resources\StoreResource;
+use App\Models\Store;
+use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
 
 class StoreController extends Controller
 {
     /**
-     * Display a listing of the resource.
+     * Afficher la liste des magasins.
      */
-    public function index()
+    public function index(): AnonymousResourceCollection
     {
-        //
+        $stores = Store::query()
+            ->orderBy('name')
+            ->get();
+
+        return StoreResource::collection($stores);
     }
 
     /**
-     * Store a newly created resource in storage.
+     * Créer un nouveau magasin.
      */
-    public function store(Request $request)
+    public function store(StoreStoreRequest $request): StoreResource
     {
-        //
+        $store = Store::create($request->validated());
+
+        return new StoreResource($store);
     }
 
     /**
-     * Display the specified resource.
+     * Afficher un magasin précis.
      */
-    public function show(string $id)
+    public function show(string $store): StoreResource
     {
-        //
+        $store = Store::findOrFail($store);
+
+        return new StoreResource($store);
     }
 
     /**
-     * Update the specified resource in storage.
+     * Modifier un magasin.
      */
-    public function update(Request $request, string $id)
-    {
-        //
-    }
+    public function update(
+        UpdateStoreRequest $request,
+        string $store
+    ): StoreResource {
+        $store = Store::findOrFail($store);
 
-    /**
-     * Remove the specified resource from storage.
-     */
-    public function destroy(string $id)
-    {
-        //
+        $store->update($request->validated());
+
+        return new StoreResource($store->refresh());
     }
 }

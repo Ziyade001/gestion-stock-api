@@ -2,47 +2,57 @@
 
 namespace App\Http\Controllers;
 
-use Illuminate\Http\Request;
+use App\Http\Requests\StoreArticleRequest;
+use App\Http\Requests\UpdateArticleRequest;
+use App\Http\Resources\ArticleResource;
+use App\Models\Article;
+use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
 
 class ArticleController extends Controller
 {
     /**
-     * Display a listing of the resource.
+     * Afficher la liste des articles.
      */
-    public function index()
+    public function index(): AnonymousResourceCollection
     {
-        //
+        $articles = Article::query()
+            ->orderBy('name')
+            ->get();
+
+        return ArticleResource::collection($articles);
     }
 
     /**
-     * Store a newly created resource in storage.
+     * Créer un nouvel article.
      */
-    public function store(Request $request)
+    public function store(StoreArticleRequest $request): ArticleResource
     {
-        //
+        $article = Article::create($request->validated());
+
+        return new ArticleResource($article);
     }
 
     /**
-     * Display the specified resource.
+     * Afficher un article précis.
      */
-    public function show(string $id)
+    public function show(string $article): ArticleResource
     {
-        //
+        $article = Article::findOrFail($article);
+
+        return new ArticleResource($article);
     }
 
     /**
-     * Update the specified resource in storage.
+     * Modifier un article.
      */
-    public function update(Request $request, string $id)
-    {
-        //
-    }
+    public function update(
+        UpdateArticleRequest $request,
+        string $article
+    ): ArticleResource {
+        $article = Article::findOrFail($article);
 
-    /**
-     * Remove the specified resource from storage.
-     */
-    public function destroy(string $id)
-    {
-        //
+        $article->update($request->validated());
+
+        return new ArticleResource($article->refresh());
     }
 }

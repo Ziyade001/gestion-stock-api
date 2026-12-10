@@ -2,47 +2,58 @@
 
 namespace App\Http\Controllers;
 
-use Illuminate\Http\Request;
+use App\Http\Requests\StoreSellerRequest;
+use App\Http\Requests\UpdateSellerRequest;
+use App\Http\Resources\SellerResource;
+use App\Models\Seller;
+use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
 
 class SellerController extends Controller
 {
     /**
-     * Display a listing of the resource.
+     * Afficher la liste des vendeurs.
      */
-    public function index()
+    public function index(): AnonymousResourceCollection
     {
-        //
+        $sellers = Seller::query()
+            ->orderBy('last_name')
+            ->orderBy('first_name')
+            ->get();
+
+        return SellerResource::collection($sellers);
     }
 
     /**
-     * Store a newly created resource in storage.
+     * Créer un nouveau vendeur.
      */
-    public function store(Request $request)
+    public function store(StoreSellerRequest $request): SellerResource
     {
-        //
+        $seller = Seller::create($request->validated());
+
+        return new SellerResource($seller);
     }
 
     /**
-     * Display the specified resource.
+     * Afficher un vendeur précis.
      */
-    public function show(string $id)
+    public function show(string $seller): SellerResource
     {
-        //
+        $seller = Seller::findOrFail($seller);
+
+        return new SellerResource($seller);
     }
 
     /**
-     * Update the specified resource in storage.
+     * Modifier un vendeur.
      */
-    public function update(Request $request, string $id)
-    {
-        //
-    }
+    public function update(
+        UpdateSellerRequest $request,
+        string $seller
+    ): SellerResource {
+        $seller = Seller::findOrFail($seller);
 
-    /**
-     * Remove the specified resource from storage.
-     */
-    public function destroy(string $id)
-    {
-        //
+        $seller->update($request->validated());
+
+        return new SellerResource($seller->refresh());
     }
 }
