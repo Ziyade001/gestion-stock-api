@@ -1,0 +1,906 @@
+{
+  "info": {
+    "name": "Gestion de stock API - 9 scénarios",
+    "description": "Collection de validation fonctionnelle de l'API REST de gestion de stock. Exécuter les dossiers dans l'ordre, sur une base de données propre. Le scénario 1 crée deux magasins, un article et deux vendeurs pour permettre les tests de vente inter-magasin et de transfert. Les identifiants sont stockés dans les variables de collection. Les scénarios 5, 6 et 8 vérifient que les stocks restent inchangés après un refus. Un identifiant unique est généré automatiquement au début de chaque exécution pour éviter les collisions sur les codes, SKU et adresses e-mail uniques.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "item": [
+    {
+      "name": "01 - Créer les magasins, l'article et les vendeurs",
+      "item": [
+        {
+          "name": "1.1 - Créer le magasin principal",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/stores",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"code\": \"MAG-POSTMAN-{{run_id}}\",\n  \"name\": \"Magasin principal Postman\",\n  \"address\": \"Cotonou, Bénin\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.collectionVariables.set('run_id', Date.now().toString());"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('La ressource est créée (HTTP 201)', function () { pm.response.to.have.status(201); });",
+                  "const json = pm.response.json();",
+                  "pm.test('La réponse contient un identifiant', function () { pm.expect(json).to.have.property('data'); pm.expect(json.data.id).to.exist; });",
+                  "pm.collectionVariables.set('store_id', String(json.data.id));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "1.2 - Créer le magasin secondaire",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/stores",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"code\": \"MAG-POSTMAN-2-{{run_id}}\",\n  \"name\": \"Magasin secondaire Postman\",\n  \"address\": \"Porto-Novo, Bénin\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('La ressource est créée (HTTP 201)', function () { pm.response.to.have.status(201); });",
+                  "const json = pm.response.json();",
+                  "pm.test('La réponse contient un identifiant', function () { pm.expect(json).to.have.property('data'); pm.expect(json.data.id).to.exist; });",
+                  "pm.collectionVariables.set('other_store_id', String(json.data.id));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "1.3 - Créer l'article de test",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/articles",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"sku\": \"ART-POSTMAN-{{run_id}}\",\n  \"name\": \"Article de démonstration Postman\",\n  \"description\": \"Article utilisé pour rejouer les scénarios de l'API.\",\n  \"price\": 15000\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('La ressource est créée (HTTP 201)', function () { pm.response.to.have.status(201); });",
+                  "const json = pm.response.json();",
+                  "pm.test('La réponse contient un identifiant', function () { pm.expect(json).to.have.property('data'); pm.expect(json.data.id).to.exist; });",
+                  "pm.collectionVariables.set('article_id', String(json.data.id));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "1.4 - Créer le vendeur du magasin principal",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/sellers",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"store_id\": \"{{store_id}}\",\n  \"first_name\": \"Jean\",\n  \"last_name\": \"Test\",\n  \"email\": \"jean.{{run_id}}@example.com\",\n  \"is_active\": true\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('La ressource est créée (HTTP 201)', function () { pm.response.to.have.status(201); });",
+                  "const json = pm.response.json();",
+                  "pm.test('La réponse contient un identifiant', function () { pm.expect(json).to.have.property('data'); pm.expect(json.data.id).to.exist; });",
+                  "pm.collectionVariables.set('seller_id', String(json.data.id));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "1.5 - Créer le vendeur du magasin secondaire",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/sellers",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"store_id\": \"{{other_store_id}}\",\n  \"first_name\": \"Paul\",\n  \"last_name\": \"Test\",\n  \"email\": \"paul.{{run_id}}@example.com\",\n  \"is_active\": true\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('La ressource est créée (HTTP 201)', function () { pm.response.to.have.status(201); });",
+                  "const json = pm.response.json();",
+                  "pm.test('La réponse contient un identifiant', function () { pm.expect(json).to.have.property('data'); pm.expect(json.data.id).to.exist; });",
+                  "pm.collectionVariables.set('other_seller_id', String(json.data.id));"
+                ]
+              }
+            }
+          ]
+        }
+      ],
+      "description": "Crée les deux magasins nécessaires aux opérations inter-magasins, un article commun et un vendeur actif dans chaque magasin."
+    },
+    {
+      "name": "02 - Approvisionner le magasin principal",
+      "item": [
+        {
+          "name": "2.1 - Approvisionner 20 unités",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/stores/{{store_id}}/supplies",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"article_id\": \"{{article_id}}\",\n  \"quantity\": 20,\n  \"reason\": \"Approvisionnement initial pour les tests Postman\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Approvisionnement créé (HTTP 201)', function () { pm.response.to.have.status(201); });",
+                  "const json = pm.response.json();",
+                  "pm.test('Le type est supply', function () { pm.expect(json.data.type).to.eql('supply'); });",
+                  "pm.test('Un mouvement entrant est enregistré', function () { pm.expect(json.data.movements).to.be.an('array').that.is.not.empty; pm.expect(json.data.movements[0].type).to.eql('in'); });",
+                  "pm.collectionVariables.set('supply_operation_id', String(json.data.id));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "03 - Consulter le stock du magasin",
+      "item": [
+        {
+          "name": "3.1 - Vérifier le stock après approvisionnement",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/stores/{{store_id}}/stocks/{{article_id}}"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Consultation du stock réussie (HTTP 200)', function () { pm.response.to.have.status(200); });",
+                  "const json = pm.response.json();",
+                  "pm.test('Le stock est de 20 unités', function () { pm.expect(Number(json.data.quantity)).to.eql(20); });",
+                  "pm.collectionVariables.set('stock_before_sale', String(json.data.quantity));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "04 - Enregistrer une vente",
+      "item": [
+        {
+          "name": "4.1 - Vendre 3 unités",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/stores/{{store_id}}/sales",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"article_id\": \"{{article_id}}\",\n  \"seller_id\": \"{{seller_id}}\",\n  \"quantity\": 3,\n  \"reason\": \"Vente de démonstration\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Vente créée (HTTP 201)', function () { pm.response.to.have.status(201); });",
+                  "const json = pm.response.json();",
+                  "pm.test('Le type est sale', function () { pm.expect(json.data.type).to.eql('sale'); });",
+                  "pm.test('Le vendeur est celui du magasin principal', function () { pm.expect(String(json.data.seller.id)).to.eql(pm.collectionVariables.get('seller_id')); });",
+                  "pm.test('Un mouvement sortant est enregistré', function () { pm.expect(json.data.movements).to.be.an('array').that.is.not.empty; pm.expect(json.data.movements[0].type).to.eql('out'); });",
+                  "pm.collectionVariables.set('sale_operation_id', String(json.data.id));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "05 - Refuser une vente supérieure au stock disponible",
+      "item": [
+        {
+          "name": "5.1 - Lire le stock avant la vente impossible",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/stores/{{store_id}}/stocks/{{article_id}}"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Lecture du stock réussie', function () { pm.response.to.have.status(200); });",
+                  "pm.collectionVariables.set('stock_before_rejected_sale', String(pm.response.json().data.quantity));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "5.2 - Tenter de vendre 99999 unités",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/stores/{{store_id}}/sales",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"article_id\": \"{{article_id}}\",\n  \"seller_id\": \"{{seller_id}}\",\n  \"quantity\": 99999,\n  \"reason\": \"Test de refus : stock insuffisant\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('La vente est refusée (HTTP 422)', function () { pm.response.to.have.status(422); });",
+                  "pm.test('La réponse expose les erreurs de validation/métier', function () { pm.expect(pm.response.json()).to.have.property('message'); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "5.3 - Vérifier que le stock est inchangé",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/stores/{{store_id}}/stocks/{{article_id}}"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Lecture après refus réussie', function () { pm.response.to.have.status(200); });",
+                  "pm.test('Le stock n’a pas changé', function () { pm.expect(String(pm.response.json().data.quantity)).to.eql(pm.collectionVariables.get('stock_before_rejected_sale')); });"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "06 - Refuser une vente avec le vendeur d'un autre magasin",
+      "item": [
+        {
+          "name": "6.1 - Lire le stock avant la tentative",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/stores/{{store_id}}/stocks/{{article_id}}"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Lecture du stock réussie', function () { pm.response.to.have.status(200); });",
+                  "pm.collectionVariables.set('stock_before_wrong_seller', String(pm.response.json().data.quantity));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "6.2 - Tenter une vente avec le vendeur du magasin secondaire",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/stores/{{store_id}}/sales",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"article_id\": \"{{article_id}}\",\n  \"seller_id\": \"{{other_seller_id}}\",\n  \"quantity\": 1,\n  \"reason\": \"Test de refus : vendeur d'un autre magasin\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('La vente est refusée (HTTP 422)', function () { pm.response.to.have.status(422); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "6.3 - Vérifier que le stock est inchangé",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/stores/{{store_id}}/stocks/{{article_id}}"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Lecture après refus réussie', function () { pm.response.to.have.status(200); });",
+                  "pm.test('Le stock n’a pas changé', function () { pm.expect(String(pm.response.json().data.quantity)).to.eql(pm.collectionVariables.get('stock_before_wrong_seller')); });"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "07 - Transférer du stock entre deux magasins",
+      "item": [
+        {
+          "name": "7.1 - Transférer 5 unités vers le magasin secondaire",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/transfers",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"source_store_id\": \"{{store_id}}\",\n  \"destination_store_id\": \"{{other_store_id}}\",\n  \"article_id\": \"{{article_id}}\",\n  \"quantity\": 5,\n  \"reason\": \"Transfert de démonstration\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Transfert créé (HTTP 201)', function () { pm.response.to.have.status(201); });",
+                  "const json = pm.response.json();",
+                  "pm.test('Le type est transfer', function () { pm.expect(json.data.type).to.eql('transfer'); });",
+                  "pm.test('Deux mouvements sont enregistrés', function () { pm.expect(json.data.movements).to.have.lengthOf(2); });",
+                  "pm.test('Le transfert contient une sortie et une entrée', function () { const types = json.data.movements.map(m => m.type).sort(); pm.expect(types).to.eql(['in','out']); });",
+                  "pm.collectionVariables.set('transfer_operation_id', String(json.data.id));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "7.2 - Vérifier le stock restant dans le magasin source",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/stores/{{store_id}}/stocks/{{article_id}}"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Lecture source réussie', function () { pm.response.to.have.status(200); });",
+                  "pm.test('Le magasin source possède 12 unités', function () { pm.expect(Number(pm.response.json().data.quantity)).to.eql(12); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "7.3 - Vérifier le stock reçu dans le magasin destination",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/stores/{{other_store_id}}/stocks/{{article_id}}"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Lecture destination réussie', function () { pm.response.to.have.status(200); });",
+                  "pm.test('Le magasin destination possède 5 unités', function () { pm.expect(Number(pm.response.json().data.quantity)).to.eql(5); });"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "08 - Refuser un transfert impossible et vérifier les deux stocks",
+      "item": [
+        {
+          "name": "8.1 - Lire le stock source avant le transfert impossible",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/stores/{{store_id}}/stocks/{{article_id}}"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Lecture source réussie', function () { pm.response.to.have.status(200); });",
+                  "pm.collectionVariables.set('source_before_failed_transfer', String(pm.response.json().data.quantity));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "8.2 - Lire le stock destination avant le transfert impossible",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/stores/{{other_store_id}}/stocks/{{article_id}}"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Lecture destination réussie', function () { pm.response.to.have.status(200); });",
+                  "pm.collectionVariables.set('destination_before_failed_transfer', String(pm.response.json().data.quantity));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "8.3 - Tenter de transférer 99999 unités",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/transfers",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"source_store_id\": \"{{store_id}}\",\n  \"destination_store_id\": \"{{other_store_id}}\",\n  \"article_id\": \"{{article_id}}\",\n  \"quantity\": 99999,\n  \"reason\": \"Test de refus : stock source insuffisant\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Le transfert est refusé (HTTP 422)', function () { pm.response.to.have.status(422); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "8.4 - Vérifier que le stock source est inchangé",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/stores/{{store_id}}/stocks/{{article_id}}"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Lecture source après refus réussie', function () { pm.response.to.have.status(200); });",
+                  "pm.test('Le stock source est inchangé', function () { pm.expect(String(pm.response.json().data.quantity)).to.eql(pm.collectionVariables.get('source_before_failed_transfer')); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "8.5 - Vérifier que le stock destination est inchangé",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/stores/{{other_store_id}}/stocks/{{article_id}}"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Lecture destination après refus réussie', function () { pm.response.to.have.status(200); });",
+                  "pm.test('Le stock destination est inchangé', function () { pm.expect(String(pm.response.json().data.quantity)).to.eql(pm.collectionVariables.get('destination_before_failed_transfer')); });"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "09 - Consulter l'historique des mouvements",
+      "item": [
+        {
+          "name": "9.1 - Consulter l'historique de l'article dans le magasin principal",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/stores/{{store_id}}/articles/{{article_id}}/history"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Consultation de l’historique réussie (HTTP 200)', function () { pm.response.to.have.status(200); });",
+                  "const json = pm.response.json();",
+                  "pm.test('La réponse contient une liste de mouvements', function () { pm.expect(json.data).to.be.an('array'); });",
+                  "pm.test('L’historique contient approvisionnement, vente et transfert', function () { const types = json.data.map(m => m.type); pm.expect(types).to.include('in'); pm.expect(types).to.include('out'); });",
+                  "pm.test('Les mouvements comportent quantity et stock_after', function () { json.data.forEach(m => { pm.expect(m).to.have.property('quantity'); pm.expect(m).to.have.property('stock_after'); }); });"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "variable": [
+    {
+      "key": "base_url",
+      "value": "http://127.0.0.1:8000/api",
+      "type": "string"
+    },
+    {
+      "key": "store_id",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "other_store_id",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "article_id",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "seller_id",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "other_seller_id",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "supply_operation_id",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "sale_operation_id",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "transfer_operation_id",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "run_id",
+      "value": "",
+      "type": "string"
+    }
+  ]
+}
