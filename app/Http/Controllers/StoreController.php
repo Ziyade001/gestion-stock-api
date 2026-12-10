@@ -6,6 +6,7 @@ use App\Http\Requests\StoreStoreRequest;
 use App\Http\Requests\UpdateStoreRequest;
 use App\Http\Resources\StoreResource;
 use App\Models\Store;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
 
 class StoreController extends Controller
@@ -25,11 +26,13 @@ class StoreController extends Controller
     /**
      * Créer un nouveau magasin.
      */
-    public function store(StoreStoreRequest $request): StoreResource
+    public function store(StoreStoreRequest $request): JsonResponse
     {
         $store = Store::create($request->validated());
 
-        return new StoreResource($store);
+        return (new StoreResource($store))
+            ->response()
+            ->setStatusCode(201);
     }
 
     /**

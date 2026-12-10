@@ -6,6 +6,7 @@ use App\Http\Requests\StoreArticleRequest;
 use App\Http\Requests\UpdateArticleRequest;
 use App\Http\Resources\ArticleResource;
 use App\Models\Article;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
 
 class ArticleController extends Controller
@@ -25,11 +26,13 @@ class ArticleController extends Controller
     /**
      * Créer un nouvel article.
      */
-    public function store(StoreArticleRequest $request): ArticleResource
+    public function store(StoreArticleRequest $request): JsonResponse
     {
         $article = Article::create($request->validated());
 
-        return new ArticleResource($article);
+        return (new ArticleResource($article))
+            ->response()
+            ->setStatusCode(201);
     }
 
     /**

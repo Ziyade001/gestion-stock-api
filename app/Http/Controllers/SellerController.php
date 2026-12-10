@@ -6,6 +6,7 @@ use App\Http\Requests\StoreSellerRequest;
 use App\Http\Requests\UpdateSellerRequest;
 use App\Http\Resources\SellerResource;
 use App\Models\Seller;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
 
 class SellerController extends Controller
@@ -26,11 +27,13 @@ class SellerController extends Controller
     /**
      * Créer un nouveau vendeur.
      */
-    public function store(StoreSellerRequest $request): SellerResource
+    public function store(StoreSellerRequest $request): JsonResponse
     {
         $seller = Seller::create($request->validated());
 
-        return new SellerResource($seller);
+        return (new SellerResource($seller))
+            ->response()
+            ->setStatusCode(201);
     }
 
     /**
