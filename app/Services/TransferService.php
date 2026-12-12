@@ -73,25 +73,25 @@ class TransferService
                 'updated_at' => now(),
             ]);
 
-            // 7. Vérifier que le stock destinataire existe.
-$destinationStockExists = DB::table('stocks')
-    ->where('store_id', $destinationStore->id)
-    ->where('article_id', $article->id)
-    ->exists();
+                        // 7. Vérifier que le stock destinataire existe.
+            $destinationStockExists = DB::table('stocks')
+                ->where('store_id', $destinationStore->id)
+                ->where('article_id', $article->id)
+                ->exists();
 
-if (! $destinationStockExists) {
-    throw ValidationException::withMessages([
-        'stock' => 'Impossible de créer ou de récupérer le stock du magasin destinataire.',
-    ]);
-}
+            if (! $destinationStockExists) {
+                throw ValidationException::withMessages([
+                    'stock' => 'Impossible de créer ou de récupérer le stock du magasin destinataire.',
+                ]);
+            }
 
-// 8. Ajouter la quantité au magasin destinataire.
-DB::table('stocks')
-    ->where('store_id', $destinationStore->id)
-    ->where('article_id', $article->id)
-    ->increment('quantity', $quantity, [
-        'updated_at' => now(),
-    ]);
+            // 8. Ajouter la quantité au magasin destinataire.
+            DB::table('stocks')
+                ->where('store_id', $destinationStore->id)
+                ->where('article_id', $article->id)
+                ->increment('quantity', $quantity, [
+                    'updated_at' => now(),
+                ]);
 
             // 9. Récupérer le stock du magasin destinataire.
             $destinationStockAfter = DB::table('stocks')
