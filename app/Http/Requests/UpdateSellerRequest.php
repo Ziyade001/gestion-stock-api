@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests;
 
+use App\Models\Seller;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
@@ -16,19 +17,48 @@ class UpdateSellerRequest extends FormRequest
     {
         $seller = $this->route('seller');
 
-        return [
-            'store_id' => ['sometimes', 'required', 'integer', 'exists:stores,id'],
-            'first_name' => ['sometimes', 'required', 'string', 'max:255'],
-            'last_name' => ['sometimes', 'required', 'string', 'max:255'],
+        if (!$seller instanceof Seller) {
+            $seller = Seller::find($seller);
+        }
+
+        $rules = [
+            'store_id' => [
+                'sometimes',
+                'required',
+                'integer',
+                'exists:stores,id',
+            ],
+
+            'first_name' => [
+                'sometimes',
+                'required',
+                'string',
+                'max:255',
+            ],
+
+            'last_name' => [
+                'sometimes',
+                'required',
+                'string',
+                'max:255',
+            ],
+
             'email' => [
                 'sometimes',
                 'required',
                 'string',
                 'email',
                 'max:255',
-                Rule::unique('sellers', 'email')->ignore($seller),
+                Rule::unique('sellers', 'email')->ignore($seller?->id),
+                Rule::unique('users', 'email')->ignore($seller?->user_id),
             ],
-            'is_active' => ['sometimes', 'boolean'],
+
+            'is_active' => [
+                'sometimes',
+                'boolean',
+            ],
         ];
+
+        return $rules;
     }
 }

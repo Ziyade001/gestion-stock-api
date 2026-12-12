@@ -28,13 +28,15 @@ class StoreSaleRequest extends FormRequest
                 'exists:articles,id',
             ],
 
-            'seller_id' => [
-                'required',
-                'integer',
-                Rule::exists('sellers', 'id')
-                    ->where('store_id', $storeId)
-                    ->where('is_active', true),
-            ],
+            'seller_id' => $this->user()->isSeller()
+                ? ['prohibited']
+                : [
+                    'required',
+                    'integer',
+                    Rule::exists('sellers', 'id')
+                        ->where('store_id', $storeId)
+                        ->where('is_active', true),
+                ],
 
             'quantity' => [
                 'required',

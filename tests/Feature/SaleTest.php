@@ -6,7 +6,9 @@ use App\Models\Article;
 use App\Models\Seller;
 use App\Models\Stock;
 use App\Models\Store;
+use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Laravel\Sanctum\Sanctum;
 use Tests\TestCase;
 
 class SaleTest extends TestCase
@@ -15,6 +17,9 @@ class SaleTest extends TestCase
 
     public function test_sale_is_rejected_when_quantity_exceeds_available_stock(): void
     {
+        $manager = User::factory()->manager()->create();
+        Sanctum::actingAs($manager);
+
         $store = Store::factory()->create();
         $article = Article::factory()->create();
         $seller = Seller::factory()->for($store)->create();
@@ -44,92 +49,213 @@ class SaleTest extends TestCase
 
     public function test_sale_is_rejected_when_seller_belongs_to_another_store(): void
     {
-        // Création de deux magasins
+        $manager = User::factory()->manager()->create();
+        Sanctum::actingAs($manager);
+
         $storeA = Store::factory()->create();
         $storeB = Store::factory()->create();
 
         $article = Article::factory()->create();
 
-        // Le vendeur appartient au magasin B
         $sellerB = Seller::factory()->for($storeB)->create();
 
-        // Le magasin A possède 10 unités de l'article
         Stock::factory()->for($storeA)->for($article)->create([
             'quantity' => 10,
         ]);
 
-        // Tentative de vente dans A avec le vendeur de B
         $response = $this->postJson("/api/stores/{$storeA->id}/sales", [
             'article_id' => $article->id,
             'seller_id' => $sellerB->id,
             'quantity' => 3,
         ]);
 
-        // La vente doit être refusée
         $response->assertUnprocessable()
             ->assertJsonValidationErrors('seller_id');
 
-        // Le stock du magasin A doit rester inchangé
         $this->assertDatabaseHas('stocks', [
             'store_id' => $storeA->id,
             'article_id' => $article->id,
             'quantity' => 10,
         ]);
 
-        // Aucune opération ni aucun mouvement ne doivent être créés
         $this->assertDatabaseCount('stock_operations', 0);
         $this->assertDatabaseCount('stock_movements', 0);
     }
 
-public function test_sale_successfully_decreases_stock_and_records_movement(): void
-{
-    // Création du magasin, de l'article et du vendeur
-    $store = Store::factory()->create();
-    $article = Article::factory()->create();
-    $seller = Seller::factory()->for($store)->create();
+    public function test_manager_can_make_a_sale_by_selecting_a_seller(): void
+    {
+        $manager = User::factory()->manager()->create();
+        Sanctum::actingAs($manager);
 
-    // Stock initial : 10 unités
-    Stock::factory()->for($store)->for($article)->create([
-        'quantity' => 10,
-    ]);
+        $store = Store::factory()->create();
+        $article = Article::factory()->create();
+        $seller = Seller::factory()->for($store)->create();
 
-    // Vente de 3 unités
-    $response = $this->postJson("/api/stores/{$store->id}/sales", [
-        'article_id' => $article->id,
-        'seller_id' => $seller->id,
-        'quantity' => 3,
-        'reason' => 'Vente de test',
-    ]);
+        Stock::factory()->for($store)->for($article)->create([
+            'quantity' => 10,
+        ]);
 
-    // La vente doit être enregistrée
-    $response->assertCreated()
-        ->assertJsonPath('data.type', 'sale')
-        ->assertJsonPath('data.seller.id', $seller->id)
-        ->assertJsonPath('data.movements.0.type', 'out')
-        ->assertJsonPath('data.movements.0.quantity', 3)
-        ->assertJsonPath('data.movements.0.stock_after', 7);
+        $response = $this->postJson("/api/stores/{$store->id}/sales", [
+            'article_id' => $article->id,
+            'seller_id' => $seller->id,
+            'quantity' => 3,
+            'reason' => 'Vente de test',
+        ]);
 
-    // Le stock doit passer de 10 à 7
-    $this->assertDatabaseHas('stocks', [
-        'store_id' => $store->id,
-        'article_id' => $article->id,
-        'quantity' => 7,
-    ]);
+        $response->assertCreated()
+            ->assertJsonPath('data.type', 'sale')
+            ->assertJsonPath('data.seller.id', $seller->id)
+            ->assertJsonPath('data.movements.0.type', 'out')
+            ->assertJsonPath('data.movements.0.quantity', 3)
+            ->assertJsonPath('data.movements.0.stock_after', 7);
 
-    // Vérifier l'enregistrement de l'opération
-    $this->assertDatabaseHas('stock_operations', [
-        'type' => 'sale',
-        'seller_id' => $seller->id,
-        'reason' => 'Vente de test',
-    ]);
+        $this->assertDatabaseHas('stocks', [
+            'store_id' => $store->id,
+            'article_id' => $article->id,
+            'quantity' => 7,
+        ]);
 
-    // Vérifier l'enregistrement du mouvement
-    $this->assertDatabaseHas('stock_movements', [
-        'store_id' => $store->id,
-        'article_id' => $article->id,
-        'type' => 'out',
-        'quantity' => 3,
-        'stock_after' => 7,
-    ]);
-}
+        $this->assertDatabaseHas('stock_operations', [
+            'type' => 'sale',
+            'seller_id' => $seller->id,
+            'reason' => 'Vente de test',
+        ]);
+
+        $this->assertDatabaseHas('stock_movements', [
+            'store_id' => $store->id,
+            'article_id' => $article->id,
+            'type' => 'out',
+            'quantity' => 3,
+            'stock_after' => 7,
+        ]);
+    }
+
+    public function test_authenticated_seller_can_make_a_sale_using_own_identity(): void
+    {
+        $store = Store::factory()->create();
+        $article = Article::factory()->create();
+
+        $user = User::factory()->create([
+            'role' => 'seller',
+        ]);
+
+        $seller = Seller::factory()
+            ->for($store)
+            ->create([
+                'user_id' => $user->id,
+                'is_active' => true,
+            ]);
+
+        Sanctum::actingAs($user);
+
+        Stock::factory()->for($store)->for($article)->create([
+            'quantity' => 10,
+        ]);
+
+        $response = $this->postJson("/api/stores/{$store->id}/sales", [
+            'article_id' => $article->id,
+            'quantity' => 3,
+            'reason' => 'Vente par vendeur connecté',
+        ]);
+
+        $response->assertCreated()
+            ->assertJsonPath('data.type', 'sale')
+            ->assertJsonPath('data.seller.id', $seller->id)
+            ->assertJsonPath('data.movements.0.stock_after', 7);
+
+        $this->assertDatabaseHas('stock_operations', [
+            'type' => 'sale',
+            'seller_id' => $seller->id,
+        ]);
+
+        $this->assertDatabaseHas('stocks', [
+            'store_id' => $store->id,
+            'article_id' => $article->id,
+            'quantity' => 7,
+        ]);
+    }
+
+    public function test_seller_cannot_choose_another_seller_identity(): void
+    {
+        $store = Store::factory()->create();
+        $article = Article::factory()->create();
+
+        $user = User::factory()->create([
+            'role' => 'seller',
+        ]);
+
+        $ownSeller = Seller::factory()
+            ->for($store)
+            ->create([
+                'user_id' => $user->id,
+                'is_active' => true,
+            ]);
+
+        $otherSeller = Seller::factory()->for($store)->create();
+
+        Sanctum::actingAs($user);
+
+        Stock::factory()->for($store)->for($article)->create([
+            'quantity' => 10,
+        ]);
+
+        $response = $this->postJson("/api/stores/{$store->id}/sales", [
+            'article_id' => $article->id,
+            'seller_id' => $otherSeller->id,
+            'quantity' => 3,
+        ]);
+
+        $response->assertUnprocessable()
+            ->assertJsonValidationErrors('seller_id');
+
+        $this->assertDatabaseHas('stocks', [
+            'store_id' => $store->id,
+            'article_id' => $article->id,
+            'quantity' => 10,
+        ]);
+
+        $this->assertDatabaseCount('stock_operations', 0);
+        $this->assertDatabaseCount('stock_movements', 0);
+    }
+
+    public function test_seller_cannot_make_a_sale_in_another_store(): void
+    {
+        $storeA = Store::factory()->create();
+        $storeB = Store::factory()->create();
+
+        $article = Article::factory()->create();
+
+        $user = User::factory()->create([
+            'role' => 'seller',
+        ]);
+
+        Seller::factory()
+            ->for($storeB)
+            ->create([
+                'user_id' => $user->id,
+                'is_active' => true,
+            ]);
+
+        Sanctum::actingAs($user);
+
+        Stock::factory()->for($storeA)->for($article)->create([
+            'quantity' => 10,
+        ]);
+
+        $response = $this->postJson("/api/stores/{$storeA->id}/sales", [
+            'article_id' => $article->id,
+            'quantity' => 3,
+        ]);
+
+        $response->assertForbidden();
+
+        $this->assertDatabaseHas('stocks', [
+            'store_id' => $storeA->id,
+            'article_id' => $article->id,
+            'quantity' => 10,
+        ]);
+
+        $this->assertDatabaseCount('stock_operations', 0);
+        $this->assertDatabaseCount('stock_movements', 0);
+    }
 }
