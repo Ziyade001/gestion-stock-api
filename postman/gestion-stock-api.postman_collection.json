@@ -1,38 +1,113 @@
 {
   "info": {
+    "_postman_id": "da0d2423-fb89-434f-9374-a21eb7dd4c5e",
     "name": "Gestion de stock API - 9 scénarios",
     "description": "Collection de validation fonctionnelle de l'API REST de gestion de stock. Exécuter les dossiers dans l'ordre, sur une base de données propre. Le scénario 1 crée deux magasins, un article et deux vendeurs pour permettre les tests de vente inter-magasin et de transfert. Les identifiants sont stockés dans les variables de collection. Les scénarios 5, 6 et 8 vérifient que les stocks restent inchangés après un refus. Un identifiant unique est généré automatiquement au début de chaque exécution pour éviter les collisions sur les codes, SKU et adresses e-mail uniques.",
-    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
+    "_exporter_id": "60825121",
+    "_collection_link": "https://go.postman.co/collection/60825121-da0d2423-fb89-434f-9374-a21eb7dd4c5e?source=collection_link"
   },
   "item": [
     {
-      "name": "01 - Créer les magasins, l'article et les vendeurs",
+      "name": "00 — Authentification gestionnaire",
       "item": [
         {
-          "name": "1.1 - Créer le magasin principal",
-          "request": {
-            "method": "POST",
-            "header": [
-              {
-                "key": "Accept",
-                "value": "application/json"
-              },
-              {
-                "key": "Content-Type",
-                "value": "application/json"
+          "name": "00.1 - Connexion gestionnaire",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Connexion gestionnaire réussie\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "const response = pm.response.json();",
+                  "",
+                  "pm.test(\"Le token est présent\", function () {",
+                  "    pm.expect(response.token).to.be.a(\"string\").and.not.empty;",
+                  "});",
+                  "",
+                  "pm.test(\"Le rôle est manager\", function () {",
+                  "    pm.expect(response.user.role).to.eql(\"manager\");",
+                  "});",
+                  "",
+                  "if (response.token) {",
+                  "    pm.collectionVariables.set(\"token\", response.token);",
+                  "}"
+                ]
               }
-            ],
-            "url": "{{base_url}}/stores",
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "POST",
+            "header": [],
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"code\": \"MAG-POSTMAN-{{run_id}}\",\n  \"name\": \"Magasin principal Postman\",\n  \"address\": \"Cotonou, Bénin\"\n}",
+              "raw": "{\r\n    \"email\": \"{{manager_email}}\",\r\n    \"password\": \"{{manager_password}}\"\r\n}",
               "options": {
                 "raw": {
                   "language": "json"
                 }
               }
+            },
+            "url": {
+              "raw": "{{base_url}}/login",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "login"
+              ]
             }
           },
+          "response": []
+        },
+        {
+          "name": "00.3 - Profil gestionnaire",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/me",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "me"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "00.4 - Liste des vendeurs",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/sellers",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "sellers"
+              ]
+            }
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "01 - Créer les magasins, l'article et les vendeurs",
+      "item": [
+        {
+          "name": "1.1 - Créer le magasin principal",
           "event": [
             {
               "listen": "prerequest",
@@ -55,10 +130,7 @@
                 ]
               }
             }
-          ]
-        },
-        {
-          "name": "1.2 - Créer le magasin secondaire",
+          ],
           "request": {
             "method": "POST",
             "header": [
@@ -71,17 +143,29 @@
                 "value": "application/json"
               }
             ],
-            "url": "{{base_url}}/stores",
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"code\": \"MAG-POSTMAN-2-{{run_id}}\",\n  \"name\": \"Magasin secondaire Postman\",\n  \"address\": \"Porto-Novo, Bénin\"\n}",
+              "raw": "{\n  \"code\": \"MAG-POSTMAN-{{run_id}}\",\n  \"name\": \"Magasin principal Postman\",\n  \"address\": \"Cotonou, Bénin\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
                 }
               }
+            },
+            "url": {
+              "raw": "{{base_url}}/stores",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "stores"
+              ]
             }
           },
+          "response": []
+        },
+        {
+          "name": "1.2 - Créer le magasin secondaire",
           "event": [
             {
               "listen": "test",
@@ -95,10 +179,7 @@
                 ]
               }
             }
-          ]
-        },
-        {
-          "name": "1.3 - Créer l'article de test",
+          ],
           "request": {
             "method": "POST",
             "header": [
@@ -111,17 +192,29 @@
                 "value": "application/json"
               }
             ],
-            "url": "{{base_url}}/articles",
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"sku\": \"ART-POSTMAN-{{run_id}}\",\n  \"name\": \"Article de démonstration Postman\",\n  \"description\": \"Article utilisé pour rejouer les scénarios de l'API.\",\n  \"price\": 15000\n}",
+              "raw": "{\n  \"code\": \"MAG-POSTMAN-2-{{run_id}}\",\n  \"name\": \"Magasin secondaire Postman\",\n  \"address\": \"Porto-Novo, Bénin\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
                 }
               }
+            },
+            "url": {
+              "raw": "{{base_url}}/stores",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "stores"
+              ]
             }
           },
+          "response": []
+        },
+        {
+          "name": "1.3 - Créer l'article de test",
           "event": [
             {
               "listen": "test",
@@ -135,10 +228,7 @@
                 ]
               }
             }
-          ]
-        },
-        {
-          "name": "1.4 - Créer le vendeur du magasin principal",
+          ],
           "request": {
             "method": "POST",
             "header": [
@@ -151,17 +241,29 @@
                 "value": "application/json"
               }
             ],
-            "url": "{{base_url}}/sellers",
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"store_id\": \"{{store_id}}\",\n  \"first_name\": \"Jean\",\n  \"last_name\": \"Test\",\n  \"email\": \"jean.{{run_id}}@example.com\",\n  \"is_active\": true\n}",
+              "raw": "{\n  \"sku\": \"ART-POSTMAN-{{run_id}}\",\n  \"name\": \"Article de démonstration Postman\",\n  \"description\": \"Article utilisé pour rejouer les scénarios de l'API.\",\n  \"price\": 15000\n}",
               "options": {
                 "raw": {
                   "language": "json"
                 }
               }
+            },
+            "url": {
+              "raw": "{{base_url}}/articles",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "articles"
+              ]
             }
           },
+          "response": []
+        },
+        {
+          "name": "1.4 - Créer le vendeur du magasin principal",
           "event": [
             {
               "listen": "test",
@@ -175,10 +277,7 @@
                 ]
               }
             }
-          ]
-        },
-        {
-          "name": "1.5 - Créer le vendeur du magasin secondaire",
+          ],
           "request": {
             "method": "POST",
             "header": [
@@ -191,17 +290,29 @@
                 "value": "application/json"
               }
             ],
-            "url": "{{base_url}}/sellers",
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"store_id\": \"{{other_store_id}}\",\n  \"first_name\": \"Paul\",\n  \"last_name\": \"Test\",\n  \"email\": \"paul.{{run_id}}@example.com\",\n  \"is_active\": true\n}",
+              "raw": "{\n  \"store_id\": \"{{store_id}}\",\n  \"first_name\": \"Jean\",\n  \"last_name\": \"Test\",\n  \"email\": \"jean.{{run_id}}@example.com\",\n  \"password\": \"VendeurTest123!\",\n  \"password_confirmation\": \"VendeurTest123!\",\n  \"is_active\": true\n}",
               "options": {
                 "raw": {
                   "language": "json"
                 }
               }
+            },
+            "url": {
+              "raw": "{{base_url}}/sellers",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "sellers"
+              ]
             }
           },
+          "response": []
+        },
+        {
+          "name": "1.5 - Créer le vendeur du magasin secondaire",
           "event": [
             {
               "listen": "test",
@@ -215,16 +326,7 @@
                 ]
               }
             }
-          ]
-        }
-      ],
-      "description": "Crée les deux magasins nécessaires aux opérations inter-magasins, un article commun et un vendeur actif dans chaque magasin."
-    },
-    {
-      "name": "02 - Approvisionner le magasin principal",
-      "item": [
-        {
-          "name": "2.1 - Approvisionner 20 unités",
+          ],
           "request": {
             "method": "POST",
             "header": [
@@ -237,17 +339,262 @@
                 "value": "application/json"
               }
             ],
-            "url": "{{base_url}}/stores/{{store_id}}/supplies",
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"article_id\": \"{{article_id}}\",\n  \"quantity\": 20,\n  \"reason\": \"Approvisionnement initial pour les tests Postman\"\n}",
+              "raw": "{\n  \"store_id\": \"{{other_store_id}}\",\n  \"first_name\": \"Paul\",\n  \"last_name\": \"Test\",\n  \"email\": \"paul.{{run_id}}@example.com\",\n  \"password\": \"VendeurTest123!\",\n  \"password_confirmation\": \"VendeurTest123!\",\n  \"is_active\": true\n}",
               "options": {
                 "raw": {
                   "language": "json"
                 }
               }
+            },
+            "url": {
+              "raw": "{{base_url}}/sellers",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "sellers"
+              ]
             }
           },
+          "response": []
+        },
+        {
+          "name": "1.6 - Connexion vendeur Jean",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Connexion vendeur réussie\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "const response = pm.response.json();",
+                  "",
+                  "pm.test(\"Le rôle est seller\", function () {",
+                  "    pm.expect(response.user.role).to.eql(\"seller\");",
+                  "});",
+                  "",
+                  "pm.test(\"Le changement de mot de passe est obligatoire\", function () {",
+                  "    pm.expect(response.user.must_change_password).to.eql(true);",
+                  "});",
+                  "",
+                  "pm.test(\"Un token vendeur est présent\", function () {",
+                  "    pm.expect(response.token).to.be.a(\"string\").and.not.empty;",
+                  "});",
+                  "",
+                  "if (response.token) {",
+                  "    pm.collectionVariables.set(\"seller_token\", response.token);",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "{\r\n    \"email\": \"jean.{{run_id}}@example.com\",\r\n    \"password\": \"VendeurTest123!\"\r\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{base_url}}/login",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "login"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "1.7 - Vérifier le blocage du vendeur",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Le vendeur doit être bloqué avant le changement du mot de passe\", function () {",
+                  "    pm.response.to.have.status(403);",
+                  "});",
+                  "",
+                  "pm.test(\"Le message indique le changement obligatoire\", function () {",
+                  "    const response = pm.response.json();",
+                  "    pm.expect(response.must_change_password).to.eql(true);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{seller_token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/stores/{{store_id}}/stocks",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "stores",
+                "{{store_id}}",
+                "stocks"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "1.8 - Changer le mot de passe vendeur",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{seller_token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "{\r\n    \"current_password\": \"VendeurTest123!\",\r\n    \"password\": \"VendeurFinal123!\",\r\n    \"password_confirmation\": \"VendeurFinal123!\"\r\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{base_url}}/change-password",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "change-password"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "1.9 - Vérifier l'accès du vendeur",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Le vendeur accède au stock de son magasin\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{seller_token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/stores/{{store_id}}/stocks",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "stores",
+                "{{store_id}}",
+                "stocks"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "1.10 - Refus accès au magasin secondaire",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Le vendeur ne peut pas accéder à un autre magasin\", function () {",
+                  "    pm.response.to.have.status(403);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{seller_token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/stores/{{other_store_id}}/stocks",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "stores",
+                "{{other_store_id}}",
+                "stocks"
+              ]
+            }
+          },
+          "response": []
+        }
+      ],
+      "description": "Crée les deux magasins nécessaires aux opérations inter-magasins, un article commun et un vendeur actif dans chaque magasin."
+    },
+    {
+      "name": "02 - Approvisionner le magasin principal",
+      "item": [
+        {
+          "name": "2.1 - Approvisionner 20 unités",
           "event": [
             {
               "listen": "test",
@@ -262,17 +609,9 @@
                 ]
               }
             }
-          ]
-        }
-      ]
-    },
-    {
-      "name": "03 - Consulter le stock du magasin",
-      "item": [
-        {
-          "name": "3.1 - Vérifier le stock après approvisionnement",
+          ],
           "request": {
-            "method": "GET",
+            "method": "POST",
             "header": [
               {
                 "key": "Accept",
@@ -283,8 +622,36 @@
                 "value": "application/json"
               }
             ],
-            "url": "{{base_url}}/stores/{{store_id}}/stocks/{{article_id}}"
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"article_id\": \"{{article_id}}\",\n  \"quantity\": 20,\n  \"reason\": \"Approvisionnement initial pour les tests Postman\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{base_url}}/stores/{{store_id}}/supplies",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "stores",
+                "{{store_id}}",
+                "supplies"
+              ]
+            }
           },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "03 - Consulter le stock du magasin",
+      "item": [
+        {
+          "name": "3.1 - Vérifier le stock après approvisionnement",
           "event": [
             {
               "listen": "test",
@@ -298,17 +665,9 @@
                 ]
               }
             }
-          ]
-        }
-      ]
-    },
-    {
-      "name": "04 - Enregistrer une vente",
-      "item": [
-        {
-          "name": "4.1 - Vendre 3 unités",
+          ],
           "request": {
-            "method": "POST",
+            "method": "GET",
             "header": [
               {
                 "key": "Accept",
@@ -319,17 +678,28 @@
                 "value": "application/json"
               }
             ],
-            "url": "{{base_url}}/stores/{{store_id}}/sales",
-            "body": {
-              "mode": "raw",
-              "raw": "{\n  \"article_id\": \"{{article_id}}\",\n  \"seller_id\": \"{{seller_id}}\",\n  \"quantity\": 3,\n  \"reason\": \"Vente de démonstration\"\n}",
-              "options": {
-                "raw": {
-                  "language": "json"
-                }
-              }
+            "url": {
+              "raw": "{{base_url}}/stores/{{store_id}}/stocks/{{article_id}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "stores",
+                "{{store_id}}",
+                "stocks",
+                "{{article_id}}"
+              ]
             }
           },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "04 - Enregistrer une vente",
+      "item": [
+        {
+          "name": "4.1 - Vendre 3 unités",
           "event": [
             {
               "listen": "test",
@@ -345,17 +715,9 @@
                 ]
               }
             }
-          ]
-        }
-      ]
-    },
-    {
-      "name": "05 - Refuser une vente supérieure au stock disponible",
-      "item": [
-        {
-          "name": "5.1 - Lire le stock avant la vente impossible",
+          ],
           "request": {
-            "method": "GET",
+            "method": "POST",
             "header": [
               {
                 "key": "Accept",
@@ -366,8 +728,36 @@
                 "value": "application/json"
               }
             ],
-            "url": "{{base_url}}/stores/{{store_id}}/stocks/{{article_id}}"
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"article_id\": \"{{article_id}}\",\n  \"seller_id\": \"{{seller_id}}\",\n  \"quantity\": 3,\n  \"reason\": \"Vente de démonstration\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{base_url}}/stores/{{store_id}}/sales",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "stores",
+                "{{store_id}}",
+                "sales"
+              ]
+            }
           },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "05 - Refuser une vente supérieure au stock disponible",
+      "item": [
+        {
+          "name": "5.1 - Lire le stock avant la vente impossible",
           "event": [
             {
               "listen": "test",
@@ -379,12 +769,9 @@
                 ]
               }
             }
-          ]
-        },
-        {
-          "name": "5.2 - Tenter de vendre 99999 unités",
+          ],
           "request": {
-            "method": "POST",
+            "method": "GET",
             "header": [
               {
                 "key": "Accept",
@@ -395,17 +782,23 @@
                 "value": "application/json"
               }
             ],
-            "url": "{{base_url}}/stores/{{store_id}}/sales",
-            "body": {
-              "mode": "raw",
-              "raw": "{\n  \"article_id\": \"{{article_id}}\",\n  \"seller_id\": \"{{seller_id}}\",\n  \"quantity\": 99999,\n  \"reason\": \"Test de refus : stock insuffisant\"\n}",
-              "options": {
-                "raw": {
-                  "language": "json"
-                }
-              }
+            "url": {
+              "raw": "{{base_url}}/stores/{{store_id}}/stocks/{{article_id}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "stores",
+                "{{store_id}}",
+                "stocks",
+                "{{article_id}}"
+              ]
             }
           },
+          "response": []
+        },
+        {
+          "name": "5.2 - Tenter de vendre 99999 unités",
           "event": [
             {
               "listen": "test",
@@ -417,12 +810,9 @@
                 ]
               }
             }
-          ]
-        },
-        {
-          "name": "5.3 - Vérifier que le stock est inchangé",
+          ],
           "request": {
-            "method": "GET",
+            "method": "POST",
             "header": [
               {
                 "key": "Accept",
@@ -433,8 +823,31 @@
                 "value": "application/json"
               }
             ],
-            "url": "{{base_url}}/stores/{{store_id}}/stocks/{{article_id}}"
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"article_id\": \"{{article_id}}\",\n  \"seller_id\": \"{{seller_id}}\",\n  \"quantity\": 99999,\n  \"reason\": \"Test de refus : stock insuffisant\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{base_url}}/stores/{{store_id}}/sales",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "stores",
+                "{{store_id}}",
+                "sales"
+              ]
+            }
           },
+          "response": []
+        },
+        {
+          "name": "5.3 - Vérifier que le stock est inchangé",
           "event": [
             {
               "listen": "test",
@@ -446,15 +859,7 @@
                 ]
               }
             }
-          ]
-        }
-      ]
-    },
-    {
-      "name": "06 - Refuser une vente avec le vendeur d'un autre magasin",
-      "item": [
-        {
-          "name": "6.1 - Lire le stock avant la tentative",
+          ],
           "request": {
             "method": "GET",
             "header": [
@@ -467,8 +872,28 @@
                 "value": "application/json"
               }
             ],
-            "url": "{{base_url}}/stores/{{store_id}}/stocks/{{article_id}}"
+            "url": {
+              "raw": "{{base_url}}/stores/{{store_id}}/stocks/{{article_id}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "stores",
+                "{{store_id}}",
+                "stocks",
+                "{{article_id}}"
+              ]
+            }
           },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "06 - Refuser une vente avec le vendeur d'un autre magasin",
+      "item": [
+        {
+          "name": "6.1 - Lire le stock avant la tentative",
           "event": [
             {
               "listen": "test",
@@ -480,47 +905,7 @@
                 ]
               }
             }
-          ]
-        },
-        {
-          "name": "6.2 - Tenter une vente avec le vendeur du magasin secondaire",
-          "request": {
-            "method": "POST",
-            "header": [
-              {
-                "key": "Accept",
-                "value": "application/json"
-              },
-              {
-                "key": "Content-Type",
-                "value": "application/json"
-              }
-            ],
-            "url": "{{base_url}}/stores/{{store_id}}/sales",
-            "body": {
-              "mode": "raw",
-              "raw": "{\n  \"article_id\": \"{{article_id}}\",\n  \"seller_id\": \"{{other_seller_id}}\",\n  \"quantity\": 1,\n  \"reason\": \"Test de refus : vendeur d'un autre magasin\"\n}",
-              "options": {
-                "raw": {
-                  "language": "json"
-                }
-              }
-            }
-          },
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "pm.test('La vente est refusée (HTTP 422)', function () { pm.response.to.have.status(422); });"
-                ]
-              }
-            }
-          ]
-        },
-        {
-          "name": "6.3 - Vérifier que le stock est inchangé",
+          ],
           "request": {
             "method": "GET",
             "header": [
@@ -533,28 +918,34 @@
                 "value": "application/json"
               }
             ],
-            "url": "{{base_url}}/stores/{{store_id}}/stocks/{{article_id}}"
+            "url": {
+              "raw": "{{base_url}}/stores/{{store_id}}/stocks/{{article_id}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "stores",
+                "{{store_id}}",
+                "stocks",
+                "{{article_id}}"
+              ]
+            }
           },
+          "response": []
+        },
+        {
+          "name": "6.2 - Tenter une vente avec le vendeur du magasin secondaire",
           "event": [
             {
               "listen": "test",
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test('Lecture après refus réussie', function () { pm.response.to.have.status(200); });",
-                  "pm.test('Le stock n’a pas changé', function () { pm.expect(String(pm.response.json().data.quantity)).to.eql(pm.collectionVariables.get('stock_before_wrong_seller')); });"
+                  "pm.test('La vente est refusée (HTTP 422)', function () { pm.response.to.have.status(422); });"
                 ]
               }
             }
-          ]
-        }
-      ]
-    },
-    {
-      "name": "07 - Transférer du stock entre deux magasins",
-      "item": [
-        {
-          "name": "7.1 - Transférer 5 unités vers le magasin secondaire",
+          ],
           "request": {
             "method": "POST",
             "header": [
@@ -567,17 +958,77 @@
                 "value": "application/json"
               }
             ],
-            "url": "{{base_url}}/transfers",
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"source_store_id\": \"{{store_id}}\",\n  \"destination_store_id\": \"{{other_store_id}}\",\n  \"article_id\": \"{{article_id}}\",\n  \"quantity\": 5,\n  \"reason\": \"Transfert de démonstration\"\n}",
+              "raw": "{\n  \"article_id\": \"{{article_id}}\",\n  \"seller_id\": \"{{other_seller_id}}\",\n  \"quantity\": 1,\n  \"reason\": \"Test de refus : vendeur d'un autre magasin\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
                 }
               }
+            },
+            "url": {
+              "raw": "{{base_url}}/stores/{{store_id}}/sales",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "stores",
+                "{{store_id}}",
+                "sales"
+              ]
             }
           },
+          "response": []
+        },
+        {
+          "name": "6.3 - Vérifier que le stock est inchangé",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Lecture après refus réussie', function () { pm.response.to.have.status(200); });",
+                  "pm.test('Le stock n’a pas changé', function () { pm.expect(String(pm.response.json().data.quantity)).to.eql(pm.collectionVariables.get('stock_before_wrong_seller')); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/stores/{{store_id}}/stocks/{{article_id}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "stores",
+                "{{store_id}}",
+                "stocks",
+                "{{article_id}}"
+              ]
+            }
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "07 - Transférer du stock entre deux magasins",
+      "item": [
+        {
+          "name": "7.1 - Transférer 5 unités vers le magasin secondaire",
           "event": [
             {
               "listen": "test",
@@ -593,131 +1044,7 @@
                 ]
               }
             }
-          ]
-        },
-        {
-          "name": "7.2 - Vérifier le stock restant dans le magasin source",
-          "request": {
-            "method": "GET",
-            "header": [
-              {
-                "key": "Accept",
-                "value": "application/json"
-              },
-              {
-                "key": "Content-Type",
-                "value": "application/json"
-              }
-            ],
-            "url": "{{base_url}}/stores/{{store_id}}/stocks/{{article_id}}"
-          },
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "pm.test('Lecture source réussie', function () { pm.response.to.have.status(200); });",
-                  "pm.test('Le magasin source possède 12 unités', function () { pm.expect(Number(pm.response.json().data.quantity)).to.eql(12); });"
-                ]
-              }
-            }
-          ]
-        },
-        {
-          "name": "7.3 - Vérifier le stock reçu dans le magasin destination",
-          "request": {
-            "method": "GET",
-            "header": [
-              {
-                "key": "Accept",
-                "value": "application/json"
-              },
-              {
-                "key": "Content-Type",
-                "value": "application/json"
-              }
-            ],
-            "url": "{{base_url}}/stores/{{other_store_id}}/stocks/{{article_id}}"
-          },
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "pm.test('Lecture destination réussie', function () { pm.response.to.have.status(200); });",
-                  "pm.test('Le magasin destination possède 5 unités', function () { pm.expect(Number(pm.response.json().data.quantity)).to.eql(5); });"
-                ]
-              }
-            }
-          ]
-        }
-      ]
-    },
-    {
-      "name": "08 - Refuser un transfert impossible et vérifier les deux stocks",
-      "item": [
-        {
-          "name": "8.1 - Lire le stock source avant le transfert impossible",
-          "request": {
-            "method": "GET",
-            "header": [
-              {
-                "key": "Accept",
-                "value": "application/json"
-              },
-              {
-                "key": "Content-Type",
-                "value": "application/json"
-              }
-            ],
-            "url": "{{base_url}}/stores/{{store_id}}/stocks/{{article_id}}"
-          },
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "pm.test('Lecture source réussie', function () { pm.response.to.have.status(200); });",
-                  "pm.collectionVariables.set('source_before_failed_transfer', String(pm.response.json().data.quantity));"
-                ]
-              }
-            }
-          ]
-        },
-        {
-          "name": "8.2 - Lire le stock destination avant le transfert impossible",
-          "request": {
-            "method": "GET",
-            "header": [
-              {
-                "key": "Accept",
-                "value": "application/json"
-              },
-              {
-                "key": "Content-Type",
-                "value": "application/json"
-              }
-            ],
-            "url": "{{base_url}}/stores/{{other_store_id}}/stocks/{{article_id}}"
-          },
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "pm.test('Lecture destination réussie', function () { pm.response.to.have.status(200); });",
-                  "pm.collectionVariables.set('destination_before_failed_transfer', String(pm.response.json().data.quantity));"
-                ]
-              }
-            }
-          ]
-        },
-        {
-          "name": "8.3 - Tenter de transférer 99999 unités",
+          ],
           "request": {
             "method": "POST",
             "header": [
@@ -730,31 +1057,41 @@
                 "value": "application/json"
               }
             ],
-            "url": "{{base_url}}/transfers",
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"source_store_id\": \"{{store_id}}\",\n  \"destination_store_id\": \"{{other_store_id}}\",\n  \"article_id\": \"{{article_id}}\",\n  \"quantity\": 99999,\n  \"reason\": \"Test de refus : stock source insuffisant\"\n}",
+              "raw": "{\n  \"source_store_id\": \"{{store_id}}\",\n  \"destination_store_id\": \"{{other_store_id}}\",\n  \"article_id\": \"{{article_id}}\",\n  \"quantity\": 5,\n  \"reason\": \"Transfert de démonstration\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
                 }
               }
+            },
+            "url": {
+              "raw": "{{base_url}}/transfers",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "transfers"
+              ]
             }
           },
+          "response": []
+        },
+        {
+          "name": "7.2 - Vérifier le stock restant dans le magasin source",
           "event": [
             {
               "listen": "test",
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test('Le transfert est refusé (HTTP 422)', function () { pm.response.to.have.status(422); });"
+                  "pm.test('Lecture source réussie', function () { pm.response.to.have.status(200); });",
+                  "pm.test('Le magasin source possède 12 unités', function () { pm.expect(Number(pm.response.json().data.quantity)).to.eql(12); });"
                 ]
               }
             }
-          ]
-        },
-        {
-          "name": "8.4 - Vérifier que le stock source est inchangé",
+          ],
           "request": {
             "method": "GET",
             "header": [
@@ -767,8 +1104,197 @@
                 "value": "application/json"
               }
             ],
-            "url": "{{base_url}}/stores/{{store_id}}/stocks/{{article_id}}"
+            "url": {
+              "raw": "{{base_url}}/stores/{{store_id}}/stocks/{{article_id}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "stores",
+                "{{store_id}}",
+                "stocks",
+                "{{article_id}}"
+              ]
+            }
           },
+          "response": []
+        },
+        {
+          "name": "7.3 - Vérifier le stock reçu dans le magasin destination",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Lecture destination réussie', function () { pm.response.to.have.status(200); });",
+                  "pm.test('Le magasin destination possède 5 unités', function () { pm.expect(Number(pm.response.json().data.quantity)).to.eql(5); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/stores/{{other_store_id}}/stocks/{{article_id}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "stores",
+                "{{other_store_id}}",
+                "stocks",
+                "{{article_id}}"
+              ]
+            }
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "08 - Refuser un transfert impossible et vérifier les deux stocks",
+      "item": [
+        {
+          "name": "8.1 - Lire le stock source avant le transfert impossible",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Lecture source réussie', function () { pm.response.to.have.status(200); });",
+                  "pm.collectionVariables.set('source_before_failed_transfer', String(pm.response.json().data.quantity));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/stores/{{store_id}}/stocks/{{article_id}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "stores",
+                "{{store_id}}",
+                "stocks",
+                "{{article_id}}"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "8.2 - Lire le stock destination avant le transfert impossible",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Lecture destination réussie', function () { pm.response.to.have.status(200); });",
+                  "pm.collectionVariables.set('destination_before_failed_transfer', String(pm.response.json().data.quantity));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/stores/{{other_store_id}}/stocks/{{article_id}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "stores",
+                "{{other_store_id}}",
+                "stocks",
+                "{{article_id}}"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "8.3 - Tenter de transférer 99999 unités",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Le transfert est refusé (HTTP 422)', function () { pm.response.to.have.status(422); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"source_store_id\": \"{{store_id}}\",\n  \"destination_store_id\": \"{{other_store_id}}\",\n  \"article_id\": \"{{article_id}}\",\n  \"quantity\": 99999,\n  \"reason\": \"Test de refus : stock source insuffisant\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{base_url}}/transfers",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "transfers"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "8.4 - Vérifier que le stock source est inchangé",
           "event": [
             {
               "listen": "test",
@@ -780,10 +1306,7 @@
                 ]
               }
             }
-          ]
-        },
-        {
-          "name": "8.5 - Vérifier que le stock destination est inchangé",
+          ],
           "request": {
             "method": "GET",
             "header": [
@@ -796,8 +1319,23 @@
                 "value": "application/json"
               }
             ],
-            "url": "{{base_url}}/stores/{{other_store_id}}/stocks/{{article_id}}"
+            "url": {
+              "raw": "{{base_url}}/stores/{{store_id}}/stocks/{{article_id}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "stores",
+                "{{store_id}}",
+                "stocks",
+                "{{article_id}}"
+              ]
+            }
           },
+          "response": []
+        },
+        {
+          "name": "8.5 - Vérifier que le stock destination est inchangé",
           "event": [
             {
               "listen": "test",
@@ -809,15 +1347,7 @@
                 ]
               }
             }
-          ]
-        }
-      ]
-    },
-    {
-      "name": "09 - Consulter l'historique des mouvements",
-      "item": [
-        {
-          "name": "9.1 - Consulter l'historique de l'article dans le magasin principal",
+          ],
           "request": {
             "method": "GET",
             "header": [
@@ -830,8 +1360,28 @@
                 "value": "application/json"
               }
             ],
-            "url": "{{base_url}}/stores/{{store_id}}/articles/{{article_id}}/history"
+            "url": {
+              "raw": "{{base_url}}/stores/{{other_store_id}}/stocks/{{article_id}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "stores",
+                "{{other_store_id}}",
+                "stocks",
+                "{{article_id}}"
+              ]
+            }
           },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "09 - Consulter l'historique des mouvements",
+      "item": [
+        {
+          "name": "9.1 - Consulter l'historique de l'article dans le magasin principal",
           "event": [
             {
               "listen": "test",
@@ -846,61 +1396,151 @@
                 ]
               }
             }
-          ]
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/stores/{{store_id}}/articles/{{article_id}}/history",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "stores",
+                "{{store_id}}",
+                "articles",
+                "{{article_id}}",
+                "history"
+              ]
+            }
+          },
+          "response": []
         }
       ]
+    },
+    {
+      "name": "00.2 - Déconnexion gestionnaire",
+      "request": {
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{token}}",
+              "type": "string"
+            }
+          ]
+        },
+        "method": "POST",
+        "header": [],
+        "url": {
+          "raw": "{{base_url}}/logout",
+          "host": [
+            "{{base_url}}"
+          ],
+          "path": [
+            "logout"
+          ]
+        }
+      },
+      "response": []
     }
   ],
+  "auth": {
+    "type": "bearer",
+    "bearer": [
+      {
+        "key": "token",
+        "value": "{{token}}",
+        "type": "string"
+      }
+    ]
+  },
   "variable": [
     {
       "key": "base_url",
-      "value": "http://127.0.0.1:8000/api",
-      "type": "string"
+      "value": "http://127.0.0.1:8000/api"
     },
     {
       "key": "store_id",
-      "value": "",
-      "type": "string"
+      "value": ""
     },
     {
       "key": "other_store_id",
-      "value": "",
-      "type": "string"
+      "value": ""
     },
     {
       "key": "article_id",
-      "value": "",
-      "type": "string"
+      "value": ""
     },
     {
       "key": "seller_id",
-      "value": "",
-      "type": "string"
+      "value": ""
     },
     {
       "key": "other_seller_id",
-      "value": "",
-      "type": "string"
+      "value": ""
     },
     {
       "key": "supply_operation_id",
-      "value": "",
-      "type": "string"
+      "value": ""
     },
     {
       "key": "sale_operation_id",
-      "value": "",
-      "type": "string"
+      "value": ""
     },
     {
       "key": "transfer_operation_id",
-      "value": "",
-      "type": "string"
+      "value": ""
     },
     {
       "key": "run_id",
-      "value": "",
-      "type": "string"
+      "value": ""
+    },
+    {
+      "key": "stock_before_sale",
+      "value": ""
+    },
+    {
+      "key": "stock_before_rejected_sale",
+      "value": ""
+    },
+    {
+      "key": "stock_before_wrong_seller",
+      "value": ""
+    },
+    {
+      "key": "source_before_failed_transfer",
+      "value": ""
+    },
+    {
+      "key": "destination_before_failed_transfer",
+      "value": ""
+    },
+    {
+      "key": "manager_email",
+      "value": ""
+    },
+    {
+      "key": "manager_password",
+      "value": ""
+    },
+    {
+      "key": "token",
+      "value": ""
+    },
+    {
+      "key": "seller_token",
+      "value": ""
     }
   ]
 }

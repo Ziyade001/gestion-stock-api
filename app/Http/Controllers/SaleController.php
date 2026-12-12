@@ -33,8 +33,14 @@ class SaleController extends Controller
         // 3. Récupérer l'article concerné.
         $article = Article::findOrFail($validated['article_id']);
 
-        // 4. Récupérer le vendeur.
-        $seller = Seller::findOrFail($validated['seller_id']);
+        // 4. Identifier le vendeur.
+        if ($request->user()->isSeller()) {
+            // Le vendeur connecté réalise sa propre vente.
+            $seller = $request->user()->seller;
+        } else {
+            // Le manager sélectionne le vendeur.
+            $seller = Seller::findOrFail($validated['seller_id']);
+        }
 
         // 5. Exécuter la vente.
         $operation = $this->saleService->execute(

@@ -10,9 +10,10 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 class Seller extends Model
 {
     use HasFactory;
-    
+
     protected $fillable = [
         'store_id',
+        'user_id',
         'first_name',
         'last_name',
         'email',
@@ -29,6 +30,11 @@ class Seller extends Model
     public function store(): BelongsTo
     {
         return $this->belongsTo(Store::class);
+    }
+
+    public function user(): BelongsTo
+    {
+        return $this->belongsTo(User::class);
     }
 
     public function stockOperations(): HasMany
